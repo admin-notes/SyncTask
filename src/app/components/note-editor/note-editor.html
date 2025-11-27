@@ -1,0 +1,343 @@
+<div class="editor-container">
+  <!-- Loading Overlay (Global) -->
+  @if (isSaving) {
+    <div class="loading-overlay">
+      <div class="loading-spinner">
+        <div class="spinner"></div>
+        <p>Guardando nota...</p>
+      </div>
+    </div>
+  }
+
+  <!-- Header con acciones -->
+  <div class="editor-header">
+    <div class="header-left">
+      <button
+        class="btn btn-icon"
+        (click)="cancel()"
+        title="Volver (Esc)"
+        [disabled]="isSaving">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+      </button>
+      <h2>{{ isEditMode ? 'Editar Nota' : 'Nueva Nota' }}</h2>
+    </div>
+
+    <div class="header-actions">
+      @if (lastSaved) {
+        <span class="last-saved">
+          💾 Guardado {{ getLastSavedText() }}
+        </span>
+      }
+
+      <button
+        class="btn btn-secondary"
+        (click)="togglePreview()"
+        [class.active]="showPreview()"
+        [disabled]="isSaving">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+          <circle cx="12" cy="12" r="3"></circle>
+        </svg>
+        {{ showPreview() ? 'Editar' : 'Preview' }}
+      </button>
+
+      <button
+        class="btn btn-primary"
+        (click)="onSubmit()"
+        [disabled]="isSaving">
+        @if (isSaving) {
+          <div class="spinner-small"></div>
+          Guardando...
+        } @else {
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+            <polyline points="17 21 17 13 7 13 7 21"></polyline>
+            <polyline points="7 3 7 8 15 8"></polyline>
+          </svg>
+          Guardar
+        }
+      </button>
+    </div>
+  </div>
+
+  <!-- Contenedor principal -->
+  <div class="editor-content" [class.disabled]="isSaving">
+
+    <!-- Panel de edición -->
+    <div class="editor-panel" [class.hidden]="showPreview()">
+
+      <!-- Título -->
+      <div class="title-section">
+        <input
+          type="text"
+          id="title"
+          name="title"
+          [(ngModel)]="note.title"
+          placeholder="Título de la nota..."
+          class="title-input"
+          autocomplete="off"
+          (input)="onContentChange()"
+          [disabled]="isSaving"
+        >
+      </div>
+
+      <!-- Toolbar de Markdown -->
+      <div class="markdown-toolbar">
+        <div class="toolbar-group">
+          <button
+            type="button"
+            class="toolbar-btn"
+            (click)="insertMarkdown('# ||', 'insert')"
+            title="Encabezado (Ctrl+H)"
+            [disabled]="isSaving">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 12h8m-8-6h16M4 18h16" stroke-linecap="round"/>
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            class="toolbar-btn"
+            (click)="insertMarkdown('**||**', 'wrap')"
+            title="Negrita (Ctrl+B)"
+            [disabled]="isSaving">
+            <strong>B</strong>
+          </button>
+
+          <button
+            type="button"
+            class="toolbar-btn"
+            (click)="insertMarkdown('*||*', 'wrap')"
+            title="Cursiva (Ctrl+I)"
+            [disabled]="isSaving">
+            <em>I</em>
+          </button>
+
+          <button
+            type="button"
+            class="toolbar-btn"
+            (click)="insertMarkdown('~~||~~', 'wrap')"
+            title="Tachado"
+            [disabled]="isSaving">
+            <s>S</s>
+          </button>
+        </div>
+
+        <div class="toolbar-divider"></div>
+
+        <div class="toolbar-group">
+          <button
+            type="button"
+            class="toolbar-btn"
+            (click)="insertMarkdown('`||`', 'wrap')"
+            title="Código inline"
+            [disabled]="isSaving">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="16 18 22 12 16 6"></polyline>
+              <polyline points="8 6 2 12 8 18"></polyline>
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            class="toolbar-btn"
+            (click)="insertCodeBlock()"
+            title="Bloque de código"
+            [disabled]="isSaving">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+              <line x1="7" y1="10" x2="7" y2="14"></line>
+              <line x1="11" y1="10" x2="11" y2="14"></line>
+            </svg>
+          </button>
+        </div>
+
+        <div class="toolbar-divider"></div>
+
+        <div class="toolbar-group">
+          <button
+            type="button"
+            class="toolbar-btn"
+            (click)="insertMarkdown('[texto del enlace](url)', 'insert')"
+            title="Enlace"
+            [disabled]="isSaving">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            class="toolbar-btn"
+            (click)="insertMarkdown('![alt text](url-de-imagen)', 'insert')"
+            title="Imagen"
+            [disabled]="isSaving">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+              <circle cx="8.5" cy="8.5" r="1.5"></circle>
+              <polyline points="21 15 16 10 5 21"></polyline>
+            </svg>
+          </button>
+        </div>
+
+        <div class="toolbar-divider"></div>
+
+        <div class="toolbar-group">
+          <button
+            type="button"
+            class="toolbar-btn"
+            (click)="insertMarkdown('- ||', 'insert')"
+            title="Lista"
+            [disabled]="isSaving">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="8" y1="6" x2="21" y2="6"></line>
+              <line x1="8" y1="12" x2="21" y2="12"></line>
+              <line x1="8" y1="18" x2="21" y2="18"></line>
+              <line x1="3" y1="6" x2="3.01" y2="6"></line>
+              <line x1="3" y1="12" x2="3.01" y2="12"></line>
+              <line x1="3" y1="18" x2="3.01" y2="18"></line>
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            class="toolbar-btn"
+            (click)="insertMarkdown('1. ||', 'insert')"
+            title="Lista numerada"
+            [disabled]="isSaving">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="10" y1="6" x2="21" y2="6"></line>
+              <line x1="10" y1="12" x2="21" y2="12"></line>
+              <line x1="10" y1="18" x2="21" y2="18"></line>
+              <path d="M4 6h1v4"></path>
+              <path d="M4 10h2"></path>
+              <path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"></path>
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            class="toolbar-btn"
+            (click)="insertTaskList()"
+            title="Lista de tareas"
+            [disabled]="isSaving">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="9 11 12 14 22 4"></polyline>
+              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+            </svg>
+          </button>
+        </div>
+
+        <div class="toolbar-divider"></div>
+
+        <div class="toolbar-group">
+          <button
+            type="button"
+            class="toolbar-btn"
+            (click)="insertMarkdown('> ||', 'insert')"
+            title="Cita"
+            [disabled]="isSaving">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"></path>
+              <path d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z"></path>
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            class="toolbar-btn"
+            (click)="insertMarkdown('---\n', 'insert')"
+            title="Separador"
+            [disabled]="isSaving">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="4" y1="12" x2="20" y2="12"></line>
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            class="toolbar-btn"
+            (click)="insertTable()"
+            title="Tabla"
+            [disabled]="isSaving">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+              <line x1="3" y1="9" x2="21" y2="9"></line>
+              <line x1="3" y1="15" x2="21" y2="15"></line>
+              <line x1="12" y1="3" x2="12" y2="21"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Editor de contenido -->
+      <div class="content-section">
+        <textarea
+          id="content-textarea"
+          name="content"
+          [(ngModel)]="note.content"
+          placeholder="Escribe tu nota en Markdown...
+
+# Ejemplo de Markdown
+
+## Puedes usar:
+- **Negrita** y *cursiva*
+- Listas con viñetas
+- `código inline`
+- [Enlaces](https://ejemplo.com)
+- Y mucho más...
+
+¡Comienza a escribir!"
+          class="content-textarea"
+          (input)="onContentChange()"
+          (keydown)="onKeyPress($event)"
+          spellcheck="true"
+          [disabled]="isSaving"
+        ></textarea>
+      </div>
+
+      <!-- Barra de estadísticas -->
+      <div class="stats-bar">
+        <div class="stat-item">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path>
+          </svg>
+          {{ wordCount }} palabras
+        </div>
+        <div class="stat-item">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="4 7 4 4 20 4 20 7"></polyline>
+            <line x1="9" y1="20" x2="15" y2="20"></line>
+            <line x1="12" y1="4" x2="12" y2="20"></line>
+          </svg>
+          {{ charCount }} caracteres
+        </div>
+        <div class="stat-item">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="8" y1="6" x2="21" y2="6"></line>
+            <line x1="8" y1="12" x2="21" y2="12"></line>
+            <line x1="8" y1="18" x2="21" y2="18"></line>
+            <line x1="3" y1="6" x2="3.01" y2="6"></line>
+            <line x1="3" y1="12" x2="3.01" y2="12"></line>
+            <line x1="3" y1="18" x2="3.01" y2="18"></line>
+          </svg>
+          {{ lineCount }} líneas
+        </div>
+      </div>
+    </div>
+
+    <!-- Panel de preview -->
+    <div class="preview-panel" [class.active]="showPreview()">
+      <div class="preview-header">
+        <h3>{{ note.title || 'Vista Previa' }}</h3>
+      </div>
+      <div class="preview-content markdown-body" [innerHTML]="getMarkdownPreview()">
+      </div>
+    </div>
+
+  </div>
+</div>
